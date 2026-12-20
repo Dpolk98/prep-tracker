@@ -128,8 +128,12 @@ self.addEventListener('fetch', (event) => {
       const response = await fromNetwork(new Request(request, { cache: 'no-cache' }));
       if (response.ok) {
         event.waitUntil(save(request, response.clone()));
+        return response;
       }
-      return response;
+      // An error page from the site (say, a 404 after the site moved) never
+      // replaces a saved copy of the app; it is used only when nothing is saved.
+      const saved = await fromCache(request);
+      return saved || response;
     } catch {
       const saved = await fromCache(request);
       return saved || Response.error();
